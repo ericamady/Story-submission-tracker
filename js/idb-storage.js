@@ -7,41 +7,103 @@ export {
     PENDING_STORE
 };
 
-function openDatabase(){
-    return new Promise((resolve, reject)=>{
-        const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-        request.onupgradeneeded = ()=>{
+
+function openDatabase(userId) {
+
+    if (!userId) {
+        return Promise.reject(
+            new Error("A valid user ID is required.")
+        );
+    }
+
+    return new Promise((resolve, reject) => {
+
+        const request = indexedDB.open(
+            `${DATABASE_NAME}-${userId}`,
+            DATABASE_VERSION
+        );
+
+        request.onupgradeneeded = () => {
+
             const db = request.result;
-            if(!db.objectStoreNames.contains(STORE_NAME)){
-                db.createObjectStore(STORE_NAME, {keyPath: "id"});
+
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+
+                db.createObjectStore(STORE_NAME, {
+                    keyPath: "id"
+                });
             }
-            //pending action
-            if(!db.objectStoreNames.contains(PENDING_STORE)){
-                db.createObjectStore(PENDING_STORE, {keyPath: "trackerId"});
+
+            if (!db.objectStoreNames.contains(PENDING_STORE)) {
+
+                db.createObjectStore(PENDING_STORE, {
+                    keyPath: "trackerId"
+                });
             }
         };
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
+
+        request.onsuccess = () => {
+
+            const db = request.result;
+
+            db.onversionchange = () => {
+                db.close();
+            };
+
+            resolve(db);
+        };
+
+        request.onerror = () => {
+            reject(
+                request.error ||
+                new Error("Could not open IndexedDB.")
+            );
+        };
+
+        request.onblocked = () => {
+            console.warn(
+                "Database upgrade is blocked by another connection."
+            );
+        };
     });
 }
+
 function sortTrackers(trackers){
     return trackers.sort(
         (first,second) =>(second.createdAtMs || 0) - (first.createdAtMs || 0),
     );
 }
-export async function readAllTrackers(){
-    const db = await openDatabase();
-    return new Promise((resolve, reject)=>{
+export async function readAllTrackers(userId) {
+    const db = await openDatabase(userId);
+
+    return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, "readonly");
-        const request = tx. objectStore(STORE_NAME).getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-        tx.oncomplete = () => db.close();
-        tx.onabort = () => db.close();
+        const request = tx.objectStore(STORE_NAME).getAll();
+
+        let result = [];
+
+        request.onsuccess = () => {
+            result = request.result;
+        };
+
+        tx.oncomplete = () => {
+            db.close();
+            resolve(result);
+        };
+
+        tx.onerror = () => {
+            db.close();
+            reject(tx.error);
+        };
+
+        tx.onabort = () => {
+            db.close();
+            reject(tx.error || new Error("Could not read trackers."));
+        };
     });
 }
-export async function replaceTrackers(trackers){
-     const db = await openDatabase();
+export async function replaceTrackers(userId, trackers ){
+     const db = await openDatabase(userId);
      return new Promise((resolve, reject)=>{
         const tx = db.transaction(STORE_NAME, "readwrite");
         const store = tx.objectStore(STORE_NAME);
@@ -65,8 +127,8 @@ export async function replaceTrackers(trackers){
 }
 // Merge firestone with local edits
 
-export async function mergeServerTrackers(remoteItems, fromCache = false) {
-    const db = await openDatabase();
+export async function mergeServerTrackers(userId,remoteItems, fromCache = false ) {
+    const db = await openDatabase(userId);
 
     return new Promise((resolve, reject) => {
         const tx = db.transaction(
@@ -168,8 +230,8 @@ function createChangeId() {
         : `change-${Date.now()}-${Math.random()}`;
 }
 
-export async function saveTrackAndQueue(tracker, action) {
-    const db = await openDatabase();
+export async function saveTrackAndQueue(userId, tracker, action ) {
+    const db = await openDatabase(userId);
 
     return new Promise((resolve, reject) => {
         const tx = db.transaction(
@@ -227,14 +289,10 @@ export async function saveTrackAndQueue(tracker, action) {
 
 
 
-
-
-export async function deleteTrackAndQueue(trackerId) {
-
-    const db = await openDatabase();
+export async function deleteTrackAndQueue(trackerId, userId) {
+    const db = await openDatabase(userId);
 
     return new Promise((resolve, reject) => {
-
         const tx = db.transaction(
             [STORE_NAME, PENDING_STORE],
             "readwrite"
@@ -245,62 +303,52 @@ export async function deleteTrackAndQueue(trackerId) {
 
         const previousRequest = pending.get(trackerId);
 
-        trackers.delete(trackerId);
-
         previousRequest.onsuccess = () => {
-
             const previous = previousRequest.result;
 
+            // Remove from local storage immediately.
+            trackers.delete(trackerId);
+
+            
+            if (previous?.type === "create") {
+                pending.delete(trackerId);
+                return;
+            }
+
+            // Otherwise, queue the delete.
             pending.put({
-
                 trackerId,
-
                 type: "delete",
-
-                queuedAtms:
-                    previous?.queuedAtms ?? Date.now(),
-
+                queuedAtms: previous?.queuedAtms ?? Date.now(),
                 changeId: createChangeId()
-
             });
         };
 
         tx.oncomplete = () => {
-
             db.close();
-
             resolve(true);
         };
 
         tx.onerror = () => {
-
             db.close();
-
             reject(
                 tx.error ||
-                new Error("Could not queue the offline delete.")
+                new Error("Could not delete tracker.")
             );
         };
 
         tx.onabort = () => {
-
             db.close();
-
             reject(
                 tx.error ||
-                new Error("Could not queue the offline delete.")
+                new Error("Could not delete tracker.")
             );
         };
-
     });
 }
 
-
-
-
-
-export async function removedSyncChanges(trackerId, changeId) {
-    const db = await openDatabase();
+export async function removedSyncChanges(userId, trackerId, changeId) {
+    const db = await openDatabase(userId);
 
     return new Promise((resolve, reject) => {
         const tx = db.transaction(PENDING_STORE, "readwrite");
@@ -308,8 +356,7 @@ export async function removedSyncChanges(trackerId, changeId) {
         const request = store.get(trackerId);
 
         request.onsuccess = () => {
-            // Only remove the exact change that was synchronized.
-            // Never remove a newer edit.
+            
             if (request.result?.changeId === changeId) {
                 store.delete(trackerId);
             }

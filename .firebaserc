@@ -1,0 +1,8 @@
+{
+        "projects": {
+        "storysubmissiontracker" : "storysubmissiontracker",
+        "default" : "storysubmissiontracker"
+    },
+    "targets": {},
+    "etags": {}
+}

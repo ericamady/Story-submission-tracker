@@ -1,19 +1,41 @@
-const STATIC_CACHE = "storytracker-static-v1";
-const DYNAMIC_CACHE = "storytracker-dynamic-v2";
+importScripts("https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js");
+
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDCzjAJYvUd65LC5VrkxXFxzMXjNUyevBk",
+  authDomain: "storysubmissiontracker.firebaseapp.com",
+  projectId: "storysubmissiontracker",
+  storageBucket: "storysubmissiontracker.firebasestorage.app",
+  messagingSenderId: "976500576183",
+  appId: "1:976500576183:web:4956c5e0d189eaf3182232"
+};
+
+firebaseConfig.messaging();
+
+const STATIC_CACHE = "storytracker-static-v3";
+const DYNAMIC_CACHE = "storytracker-dynamic-v3";
 const CACHE_PREFIX = "storytracker-";
 const CURRENT_CACHES =[STATIC_CACHE, DYNAMIC_CACHE];
 const APP_SHELL = [
     "/",
     "/index.html",
     "/offline.html",
+    "pages/signin.html",
     "/css/styles.css",
     "/manifest.json",
     "/js/app.js",
     "/js/ui.js",
+    "/js/auth.js",
+    "/js/signin.js",
     "/js/tracker-service.js",
     "/js/firebaseConfig.js",
     "/js/idb-Storage.js",
-    "/images/icons/pen.png"
+    "/images/icons/pen.png",
+    "/images/icons/maskable-icon.png",
+    "/images/screenshots/narrow.png",
+    "/images/screenshots/wide.png",
     
 ]; 
 

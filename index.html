@@ -50,6 +50,7 @@
   </li>
   <li><a href="pages/contact.html" class="light-blue darken-4 text-darken-4 waves-effect">Contact</a>
   </li>
+  <li><button class=" btn-flat black white-text sign-out-button" type= "button">Log Out</button></li>
 </ul>
     </div>
 </nav>
@@ -82,29 +83,64 @@
   </li>
   <li><a href="pages/contact.html"><i class="material-icons">mail_outline</i>Contact</a>
   </li>
+  <li><button 
+    class=" btn-flat black white-text sign-out-button" 
+    type= "button" 
+    hidden
+    >Log Out</button></li>
 </ul>
     <main>
       
         <section class="container section ">
-    
-
+    <button id="enable-notifications" 
+    class="btn black white-text waves-effect waves-light"
+    type="button"
+    hidden
+    >Enable</button>
+    <button id="disable-notifications" 
+    class="btn-flat white-text"
+    type="button"
+    hidden
+    >Turn off notifications</button>
+<!-- PWA Install Button -->
+              <button
+                id="installApp"
+                class="btn black waves-effect waves-light"
+                type="button"
+                hidden
+              >
+                Install Story Submission Tracker
+              </button>
 <!---Dashboard--->
+<div class="col s12">
+    <div class="input-field">
+        <select id="dashboard-filter">
+            <option value="all" selected>All Records</option>
+            <option value="recent">Recent Submissions</option>
+            <option value="accepted">Accepted Stories</option>
+            <option value="rejected">Rejected Stories</option>
+            <option value="deadlines">Upcoming Deadlines</option>
+            <option value="newmarket">Recently Added Markets</option>
+        </select>
+        <label>Filter Dashboard</label>
+    </div>
+</div>
 <div class="row ">
                 <div class ="col s12">
                     <h5 class= "black-text center-align"><span><i class="material-icons">dashboard</i></span> Tracker Dashboard</h5>
                 </div>
 <!---deadlines-->
 
-<div class ="col s12 m6 l4">
+<div class ="col s12 m6 l4" id="deadlines-card">
  <div class="card blue lighten-5">
     <div class="card-stacked">
         <div class="card-content">  
           <span class="black-text">upcoming deadlines</span>
            <div class="divider black padding-bottom: 3px"></div>
           
-          <p>1000 words </p>
-          <p>Little Bear </p> 
-          <p>Think like Virginia wolf</p> 
+           <ul id="deadline-results"
+                class="collection">
+            </ul>
         </div>
     </div>
         <div class="s2 m2 right-align">
@@ -116,26 +152,20 @@
       </div>
 
       <!---recent submissions-->
-       <div class ="col s12 m6 l4">
+       <div class =" col s12 m6 l4" id="recent-card">
  <div class="card blue lighten-5">
     <div class="card-stacked">
         <div class="card-content">
-
-
-
-            <span class="black-text">recent submissions</span>
+           <span class="black-text">Recent Submissions</span>
            
         
         <!-- Recent submission results list -->
         <ul id="recent-submissions" class="collection"></ul>
 
-
         </ul>
             <span class="new badge orange darken-4 white-text"data-badge-caption=" submitted">2</span>
             <div class="divider black padding-bottom: 3px"></div>
-            <p>Little Bear</p>
-            <p>Little Bear</p>
-            <p>Little Bear</p>
+            
         </div>
     </div>
     <div class="s2 m2 right-align">
@@ -147,16 +177,16 @@
         </div>
 
    <!---accepted stories-->
-        <div class ="col s12 m6 l4">
+        <div class =" col s12 m6 l4" id="accepted-card">
  <div class="card blue lighten-5">
     <div class="card-stacked">
         <div class="card-content">
         <span class="black-text">Accepted stories</span>
         <span class="new badge green darken-3 white-text "data-badge-caption=" accepted">3</span>
          <div class="divider black"></div>
-        <p>Little Bear</p>
-        <p>Little Bear</p>
-        <p>Little Bear</p>
+        <ul id="accepted-results"
+                class="collection">
+            </ul>
         </div>
     </div>   
       <div class="s2 m2 right-align">
@@ -169,16 +199,16 @@
 
       
    <!---Recently added Markets-->
-        <div class ="col s12 m6 l4">
+        <div class =" col s12 m6 l4" id="markets-card">
  <div class="card blue lighten-5">
     <div class="card-stacked">
         <div class="card-content">
         <span class="black-text">New markets</span>
         <span class="new badge green darken-3 white-text "data-badge-caption="new">3</span>
          <div class="divider black"></div>
-        <p>Little Bear</p>
-        <p>Little Bear</p>
-        <p>Little Bear</p>
+         <ul id="new-market results"
+                class="collection">
+            </ul>
         </div>
     </div>   
       <div class="s2 m2 right-align">
@@ -191,16 +221,16 @@
 
 
       <!---rejected stories-->
-        <div class ="col s12 m6 l4">
+        <div class ="col s12 m6 l4" id="rejected-card">
  <div class="card blue lighten-5">
     <div class="card-stacked">
         <div class="card-content">
         <span class="black-text">Rejected stories</span>
         <span class="new badge green darken-3 white-text "data-badge-caption=" rejected">3</span>
          <div class="divider black"></div>
-        <p>Little Bear</p>
-        <p>Little Bear</p>
-        <p>Little Bear</p>
+         <ul id="rejected-results"
+                class="collection">
+            </ul>
         </div>
     </div>   
       <div class="s2 m2 right-align">
@@ -272,8 +302,8 @@ type="button">Add a story
     <!--Title-->
     <div class="input-field">
       <i class="material-icons prefix">title</i>
-      <input type="text" id="title" class="validate">
-      <label for="title">Market</label>
+      <input type="text" id="market-title" class="validate">
+      <label for="market-title">Market</label>
     </div>
 <!--Category-->
  <div class="input-field">
@@ -306,9 +336,22 @@ type="button">Add a story
 <!--Description-->
 <div class="input-field">
    <i class="material-icons prefix">notes</i>
-   <textarea id="description" class="materialize-textarea validate" required></textarea>
-   <label for="description">Market Description</label>
+   <textarea id="market-description" class="materialize-textarea validate" required></textarea>
+   <label for="market-description">Market Description</label>
 </div>
+
+<!---Reminder-->
+<div class="row">
+  <div class="input-field col s12 m6">
+    <input id="reminder-date" type="date" />
+    <label class="active" for="reminder-date">Reminder Date</label>
+  </div>
+    <div class="input-field col s12 m6">
+      <input id="reminder-time" type="time" />
+      <label class ="active" for="reminder-time">Reminder Time</label>
+    </div>
+</div>
+<p class="grey-text text-darken-1">Enable notifications above,  to recieve reminders.</p>
 <!--Submit-->
     <div class=" center-align section">
           
@@ -330,7 +373,7 @@ type="button">Add a story
     <!--Title-->
     <div class="input-field">
       <i class="material-icons prefix">title</i>
-      <input type="text" id="title" class="validate">
+      <input type="text" id="story-title" class="validate">
       <label for="title">New Title</label>
     </div>
 <!--Category-->
@@ -376,7 +419,7 @@ type="button">Add a story
 <!--Description-->
 <div class="input-field">
    <i class="material-icons prefix">notes</i>
-   <textarea id="description" class="materialize-textarea validate" required></textarea>
+   <textarea id="story-description" class="materialize-textarea validate" required></textarea>
    <label for="description">Write a summary</label>
 </div>
 <!--Submit-->
